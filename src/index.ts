@@ -4,3 +4,6 @@ export * from "./cuit";
 export * from "./cbu";
 export * from "./patente";
 export * from "./vin";
+export * from "./telefono";
+export * from "./provincias";
+export * from "./regiones";

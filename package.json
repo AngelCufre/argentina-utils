@@ -1,6 +1,6 @@
 {
   "name": "argentina-utils",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Validadores y utilidades argentinas en TypeScript, sin dependencias",
   "keywords": [
     "argentina",
@@ -10,6 +10,8 @@
     "cbu",
     "cvu",
     "patente",
+    "telefono",
+    "provincias",
     "vin",
     "chasis",
     "validador"
@@ -44,13 +46,15 @@
     "node": ">=18"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p scripts",
+    "build:geo": "node scripts/build-geo.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsup",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.6",
