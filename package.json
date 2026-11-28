@@ -1,12 +1,15 @@
 {
   "name": "argentina-utils",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Validadores y utilidades argentinas en TypeScript, sin dependencias",
   "keywords": [
     "argentina",
     "cuit",
     "cuil",
     "dni",
+    "cbu",
+    "cvu",
+    "patente",
     "validador"
   ],
   "license": "MIT",
