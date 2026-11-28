@@ -7,7 +7,7 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 - ESM y CommonJS, con tipos incluidos.
 - Node 18 o superior.
 
-Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes** y **número de chasis (VIN)**.
+Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes**, **número de chasis (VIN)**, **teléfonos**, **provincias** y **regiones**.
 
 > [!IMPORTANT]
 > **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, según el dato, también el prefijo (CUIT/CUIL) y los dígitos verificadores (CUIT/CUIL y CBU/CVU). Un resultado válido **no prueba que la persona, la empresa, la cuenta o el vehículo existan**, ni que el dato le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
@@ -181,6 +181,102 @@ Otras limitaciones:
 - No se decodifican el fabricante, el país ni el año.
 - Un formato válido no prueba que el vehículo exista: por ejemplo, 17 ceros también pasan.
 
+## Teléfonos
+
+El número nacional tiene 10 dígitos (código de área y abonado) y empieza con `1`, `2` o `3`.
+
+```ts
+import { parsePhone, isValidPhone, formatPhone } from "argentina-utils";
+
+parsePhone("011 15 1234-5678");
+// { national: "1112345678", e164: "+5491112345678", type: "movil" }
+
+parsePhone("(011) 4123-4567");
+// { national: "1141234567", e164: "+541141234567", type: "desconocido" }
+
+isValidPhone("4123-4567"); // false: falta el código de área
+formatPhone("+5491112345678"); // "+54 9 1112345678"
+```
+
+Se quitan el `+54` o `0054`, el `9` de móvil (solo en formato internacional), el `0` de discado nacional y el `15`. El `15` se busca únicamente cuando quedan 12 dígitos, después de un código de área de 2, 3 o 4 dígitos.
+
+`type` es `"movil"` si la entrada tiene el `9` o el `15`. Si no, es `"desconocido"`, porque no se puede saber si es móvil o fijo. El tipo `PhoneType` incluye `"fijo"`, pero esta versión nunca lo devuelve.
+
+`formatPhone` no separa el código de área: su largo varía y la librería no tiene una tabla para saberlo.
+
+Limitaciones:
+
+- No se valida que el código de área exista ni que la línea esté en uso.
+- No se admiten `0800` ni `0810`.
+- Un código de país sin `+` ni `00` (`5491112345678`) se rechaza, igual que `(+54)`.
+- La detección del `15` puede fallar:
+  - `15 1234-5678`, un móvil sin código de área, se toma como el número nacional `1512345678`.
+  - 12 dígitos mal escritos que tengan un `15` en esas posiciones pasan como un móvil.
+
+## Provincias
+
+Las 24 jurisdicciones (23 provincias y la Ciudad Autónoma de Buenos Aires), con sus códigos ISO 3166-2:AR e INDEC.
+
+```ts
+import {
+  provincias,
+  findProvincia,
+  getProvincia,
+  getProvinciaByIso,
+  getProvinciaByIndec,
+} from "argentina-utils";
+
+provincias.length; // 24
+
+findProvincia("cordoba");
+// { nombre: "Córdoba", iso: "AR-X", isoLetter: "X", indec: "14", region: "PAMPEANA" }
+
+findProvincia("CABA")?.nombre; // "Ciudad Autónoma de Buenos Aires"
+getProvinciaByIso("AR-S")?.nombre; // "Santa Fe"
+getProvinciaByIndec("06")?.iso; // "AR-B"
+
+// getProvincia acepta ISO, letra, código INDEC, nombre o alias.
+getProvincia("X")?.indec; // "14"
+getProvincia("94")?.isoLetter; // "V"
+```
+
+- `findProvincia` no distingue tildes ni mayúsculas e ignora los puntos (`C.A.B.A.`). No acepta coincidencias parciales.
+- Reconoce el nombre y el nombre completo que informa Georef, además de `CABA`, `Capital Federal`, `Ciudad de Buenos Aires` y `Tierra del Fuego`.
+- `nombre` es el que informa Georef. Por ejemplo, `"Tierra del Fuego, Antártida e Islas del Atlántico Sur"`.
+- La lista `provincias` y sus elementos están congelados.
+
+## Regiones
+
+Se usan las seis regiones estadísticas del INDEC, según la Tabla 1 de la [metodología del IPC Nacional](https://www.indec.gob.ar/ftp/cuadros/economia/metodologia_ipc_nacional_05_17.pdf). Otras fuentes, e incluso otras estadísticas, agrupan el país de otra forma.
+
+| `Region` | Provincias |
+|---|---|
+| `GBA` | Ciudad Autónoma de Buenos Aires |
+| `PAMPEANA` | Buenos Aires, Córdoba, Entre Ríos, La Pampa, Santa Fe |
+| `NOA` | Catamarca, Jujuy, La Rioja, Salta, Santiago del Estero, Tucumán |
+| `NEA` | Chaco, Corrientes, Formosa, Misiones |
+| `CUYO` | Mendoza, San Juan, San Luis |
+| `PATAGONIA` | Chubut, Neuquén, Río Negro, Santa Cruz, Tierra del Fuego |
+
+> [!NOTE]
+> Para el INDEC, la región Gran Buenos Aires incluye la Ciudad de Buenos Aires **y 24 partidos de la provincia de Buenos Aires**. Como esta versión trabaja por provincia, toda la provincia de Buenos Aires figura como `PAMPEANA`.
+
+```ts
+import { getRegion, getProvinciasByRegion } from "argentina-utils";
+
+getRegion("Mendoza"); // "CUYO"
+getRegion("AR-B"); // "PAMPEANA"
+getProvinciasByRegion("CUYO")?.map((p) => p.nombre); // ["Mendoza", "San Juan", "San Luis"]
+```
+
+## Fuentes de los datos
+
+- Nombres y códigos: [Servicio Georef – argentina.gob.ar/georef](https://www.argentina.gob.ar/georef), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) ([condiciones de uso](https://www.argentina.gob.ar/georef/condiciones-de-uso-y-licencia)). **Los datos están modificados:** se seleccionan campos, se ordenan por código y se agrega la región. La licencia MIT cubre el código; estos datos conservan la suya.
+- Regiones: INDEC, metodología del IPC Nacional.
+- Los alias los define esta librería.
+
+Los datos van incluidos en el paquete: la librería no hace pedidos de red. La constante `GEO_DATA_INFO` indica las fuentes, la licencia y la fecha de generación.
+
 ## Formatos de entrada
 
 Las entradas son strings, porque los números pierden los ceros a la izquierda.
@@ -197,8 +293,9 @@ Las entradas son strings, porque los números pierden los ceros a la izquierda.
 | Patente | Letras y números juntos, en mayúsculas o minúsculas | `AB123CD`, `abc123` |
 | Patente | Con un espacio o un guion entre grupos de letras y números | `AB 123 CD`, `ABC-123` |
 | Chasis (VIN) | 17 caracteres juntos, en mayúsculas o minúsculas | `1M8GDM9AXKP042788` |
+| Teléfono | Dígitos, `+` inicial y un par de paréntesis, con un espacio, guion o punto entre grupos | `+54 9 11 1234-5678`, `(011) 4123-4567` |
 
-- En las funciones de CUIT/CUIL, DNI, CBU/CVU, patentes y chasis se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
+- En las funciones de CUIT/CUIL, DNI, CBU/CVU, patentes, chasis, teléfonos y provincias se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
 - Se rechazan las letras, otros símbolos, los separadores fuera de lugar, la mezcla de guiones y espacios, los tabs y los saltos de línea en el medio.
 
 Si desde JavaScript llega un valor que no es un string, las funciones no lanzan un error: devuelven `false` o `null`.
@@ -243,6 +340,27 @@ Si desde JavaScript llega un valor que no es un string, las funciones no lanzan 
 | `isValidVin(value, options?)` | `boolean` | `false` |
 | `normalizeVin(value, options?)` | `string` en mayúsculas | `null` |
 
+### Teléfonos
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `isValidPhone(value)` | `boolean` | `false` |
+| `parsePhone(value)` | `ParsedPhone` | `null` |
+| `formatPhone(value)` | `string` | `null` |
+
+### Provincias y regiones
+
+| Función | Devuelve | Si no hay resultado |
+|---|---|---|
+| `findProvincia(text)` | `Provincia` | `null` |
+| `getProvincia(codeOrName)` | `Provincia` | `null` |
+| `getProvinciaByIso(code)` | `Provincia` | `null` |
+| `getProvinciaByIndec(code)` | `Provincia` | `null` |
+| `getRegion(provincia)` | `Region` | `null` |
+| `getProvinciasByRegion(region)` | `Provincia[]` | `null` |
+
+También se exportan las constantes `provincias` y `GEO_DATA_INFO`.
+
 ### Utilidades
 
 Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
@@ -256,7 +374,7 @@ Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
 
 ### Tipos
 
-También se exportan `ParsedCuit`, `CuitKind`, `Gender`, `ParsedCbu`, `ParsedPatente`, `PatenteFormat`, `VehicleType` y `VinOptions`.
+También se exportan `ParsedCuit`, `CuitKind`, `Gender`, `ParsedCbu`, `ParsedPatente`, `PatenteFormat`, `VehicleType`, `VinOptions`, `ParsedPhone`, `PhoneType`, `Provincia` y `Region`.
 
 ```ts
 type CuitKind = "persona" | "empresa";
@@ -288,6 +406,23 @@ interface ParsedPatente {
 interface VinOptions {
   requireCheckDigit?: boolean;
 }
+
+type PhoneType = "movil" | "fijo" | "desconocido";
+type Region = "GBA" | "NOA" | "NEA" | "CUYO" | "PAMPEANA" | "PATAGONIA";
+
+interface ParsedPhone {
+  national: string;
+  e164: string;
+  type: PhoneType;
+}
+
+interface Provincia {
+  nombre: string;
+  iso: string;
+  isoLetter: string;
+  indec: string;
+  region: Region;
+}
 ```
 
 ## Desarrollo
@@ -297,6 +432,12 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+```
+
+Para regenerar los datos de provincias (requiere Node 22.18 o superior y acceso a la red):
+
+```bash
+npm run build:geo
 ```
 
 ## Licencia
