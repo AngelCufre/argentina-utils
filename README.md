@@ -1,4 +1,4 @@
-# ar-kit
+# arg-kit
 
 Validadores y utilidades argentinas para TypeScript y JavaScript.
 
@@ -10,18 +10,18 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 La versión 0.1 incluye **CUIT/CUIL** y **DNI**.
 
 > [!IMPORTANT]
-> **Validar no prueba que algo exista.** `ar-kit` revisa el formato y, en el CUIT/CUIL, también el prefijo y el dígito verificador. Un resultado válido **no prueba que la persona o la empresa exista**, ni que el número le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
+> **Validar no prueba que algo exista.** `arg-kit` revisa el formato y, en el CUIT/CUIL, también el prefijo y el dígito verificador. Un resultado válido **no prueba que la persona o la empresa exista**, ni que el número le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
 
 ## Instalación
 
 ```bash
-npm install ar-kit
+npm install arg-kit
 ```
 
 ## Uso
 
 ```ts
-import { isValidCuit, formatDni } from "ar-kit";
+import { isValidCuit, formatDni } from "arg-kit";
 
 isValidCuit("20-12345678-6"); // true
 formatDni("12345678"); // "12.345.678"
@@ -30,7 +30,7 @@ formatDni("12345678"); // "12.345.678"
 Con CommonJS:
 
 ```js
-const { isValidCuit } = require("ar-kit");
+const { isValidCuit } = require("arg-kit");
 ```
 
 Los números de los ejemplos se eligieron solo para ilustrar el formato y el cálculo.
@@ -40,7 +40,7 @@ Los números de los ejemplos se eligieron solo para ilustrar el formato y el cá
 Las mismas funciones sirven para CUIT y CUIL.
 
 ```ts
-import { isValidCuit, formatCuit, parseCuit, cuitFromDni } from "ar-kit";
+import { isValidCuit, formatCuit, parseCuit, cuitFromDni } from "arg-kit";
 
 isValidCuit("20123456786"); // true
 isValidCuit("20-12345678-6"); // true
@@ -86,7 +86,7 @@ El resultado es el que surge del algoritmo y **puede no coincidir con el CUIT/CU
 El DNI no tiene dígito verificador, así que solo se valida el formato: 7 u 8 dígitos, con un valor de 1.000.000 o más.
 
 ```ts
-import { isValidDni, formatDni, normalizeDni } from "ar-kit";
+import { isValidDni, formatDni, normalizeDni } from "arg-kit";
 
 isValidDni("12345678"); // true
 isValidDni("12.345.678"); // true

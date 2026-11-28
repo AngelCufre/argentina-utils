@@ -1,4 +1,4 @@
-# ar-kit — brief del proyecto
+# arg-kit — brief del proyecto
 
 Librería TypeScript, sin dependencias, con validadores y utilidades argentinas.
 Este archivo es el contexto para el agente: leelo completo antes de escribir código.
@@ -82,5 +82,5 @@ tests/            un archivo por módulo
 
 ## Publicación
 
-- Nombre `ar-kit`: al momento de armar este brief estaba libre en npm (verificar de nuevo con `npm view ar-kit`). Alternativas libres: `arg-kit`, `ar-ids`, `cuit-kit`.
+- Nombre `arg-kit`: verificar con `npm view arg-kit` antes de la primera publicación. El repositorio de GitHub se llama `ar-kit`.
 - `npm publish --provenance` desde GitHub Actions, con licencia MIT.
