@@ -7,10 +7,10 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 - ESM y CommonJS, con tipos incluidos.
 - Node 18 o superior.
 
-La versión 0.1 incluye **CUIT/CUIL** y **DNI**.
+La versión 0.2 incluye **CUIT/CUIL**, **DNI**, **CBU/CVU** y **patentes**.
 
 > [!IMPORTANT]
-> **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, en el CUIT/CUIL, también el prefijo y el dígito verificador. Un resultado válido **no prueba que la persona o la empresa exista**, ni que el número le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
+> **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, según el dato, también el prefijo (CUIT/CUIL) y los dígitos verificadores (CUIT/CUIL y CBU/CVU). Un resultado válido **no prueba que la persona, la empresa, la cuenta o el vehículo existan**, ni que el dato le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
 
 ## Instalación
 
@@ -98,6 +98,58 @@ normalizeDni("12.345.678"); // "12345678"
 normalizeDni("01.234.567"); // "1234567": quita el cero inicial
 ```
 
+## CBU / CVU
+
+El CVU tiene la misma estructura que el CBU, así que las mismas funciones sirven para los dos.
+
+```ts
+import { isValidCbu, parseCbu } from "argentina-utils";
+
+isValidCbu("0170099220000067797370"); // true
+isValidCbu("01700992 20000067797370"); // true
+isValidCbu("01700992-20000067797370"); // true
+isValidCbu("0170099220000067797371"); // false: dígito verificador incorrecto
+
+parseCbu("0170099220000067797370");
+// {
+//   bankCode: "017",
+//   branchCode: "0099",
+//   accountNumber: "2000006779737"
+// }
+```
+
+Son 22 dígitos en dos bloques: el primero, de 8, tiene el banco (3), la sucursal (4) y un dígito verificador; el segundo, de 14, tiene la cuenta (13) y otro dígito verificador. `parseCbu` devuelve las tres partes sin los verificadores.
+
+Limitaciones:
+
+- Solo se revisan el formato y los dos dígitos verificadores. No se comprueba que el banco o la sucursal existan, por lo que una cadena de 22 ceros se considera válida.
+- No distingue entre CBU y CVU.
+- No incluye nombres de bancos.
+
+## Patentes
+
+Solo se valida el formato: no hay dígito verificador.
+
+```ts
+import { isValidPatente, parsePatente } from "argentina-utils";
+
+isValidPatente("AB 123 CD"); // true
+isValidPatente("abc-123"); // true
+isValidPatente("AB-C123"); // false: separador fuera de lugar
+
+parsePatente("ab 123 cd");
+// { plate: "AB123CD", format: "mercosur", vehicle: "auto" }
+```
+
+| Formato | `vehicle` | `format` |
+|---|---|---|
+| `ABC123` | `"auto"` | `"vieja"` |
+| `AB123CD` | `"auto"` | `"mercosur"` |
+| `123ABC` | `"moto"` | `"vieja"` |
+| `A123BCD` | `"moto"` | `"mercosur"` |
+
+`plate` se devuelve en mayúsculas y sin separadores. Solo se reconocen estos cuatro formatos y las letras de la `A` a la `Z` (sin `Ñ` ni tildes).
+
 ## Formatos de entrada
 
 Las entradas son strings, porque los números pierden los ceros a la izquierda.
@@ -109,8 +161,12 @@ Las entradas son strings, porque los números pierden los ceros a la izquierda.
 | CUIT/CUIL | `XX XXXXXXXX X`, con espacios | `20 12345678 6` |
 | DNI | 7 u 8 dígitos juntos | `1234567`, `12345678` |
 | DNI | Con puntos de miles | `1.234.567`, `12.345.678` |
+| CBU/CVU | 22 dígitos juntos | `0170099220000067797370` |
+| CBU/CVU | Bloques de 8 y 14, con un guion o un espacio | `01700992-20000067797370` |
+| Patente | Letras y números juntos, en mayúsculas o minúsculas | `AB123CD`, `abc123` |
+| Patente | Con un espacio o un guion entre grupos de letras y números | `AB 123 CD`, `ABC-123` |
 
-- En las funciones de CUIT/CUIL y DNI se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
+- En las funciones de CUIT/CUIL, DNI, CBU/CVU y patentes se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
 - Se rechazan las letras, otros símbolos, los separadores fuera de lugar, la mezcla de guiones y espacios, los tabs y los saltos de línea en el medio.
 
 Si desde JavaScript llega un valor que no es un string, las funciones no lanzan un error: devuelven `false` o `null`.
@@ -134,9 +190,23 @@ Si desde JavaScript llega un valor que no es un string, las funciones no lanzan 
 | `formatDni(value)` | `string` con puntos de miles | `null` |
 | `normalizeDni(value)` | `string` sin puntos ni ceros a la izquierda | `null` |
 
+### CBU / CVU
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `isValidCbu(value)` | `boolean` | `false` |
+| `parseCbu(value)` | `ParsedCbu` | `null` |
+
+### Patentes
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `isValidPatente(value)` | `boolean` | `false` |
+| `parsePatente(value)` | `ParsedPatente` | `null` |
+
 ### Utilidades
 
-Son funciones de bajo nivel: no validan un CUIT ni un DNI.
+Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
 
 | Función | Qué hace | Si no puede procesar la entrada |
 |---|---|---|
@@ -147,7 +217,7 @@ Son funciones de bajo nivel: no validan un CUIT ni un DNI.
 
 ### Tipos
 
-También se exportan `ParsedCuit`, `CuitKind` y `Gender`.
+También se exportan `ParsedCuit`, `CuitKind`, `Gender`, `ParsedCbu`, `ParsedPatente`, `PatenteFormat` y `VehicleType`.
 
 ```ts
 type CuitKind = "persona" | "empresa";
@@ -159,6 +229,21 @@ interface ParsedCuit {
   checkDigit: number;
   kind: CuitKind;
   formatted: string;
+}
+
+type PatenteFormat = "vieja" | "mercosur";
+type VehicleType = "auto" | "moto";
+
+interface ParsedCbu {
+  bankCode: string;
+  branchCode: string;
+  accountNumber: string;
+}
+
+interface ParsedPatente {
+  plate: string;
+  format: PatenteFormat;
+  vehicle: VehicleType;
 }
 ```
 
