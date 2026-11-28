@@ -1,4 +1,4 @@
-# arg-kit — brief del proyecto
+# argentina-utils — brief del proyecto
 
 Librería TypeScript, sin dependencias, con validadores y utilidades argentinas.
 Este archivo es el contexto para el agente: leelo completo antes de escribir código.
@@ -82,5 +82,5 @@ tests/            un archivo por módulo
 
 ## Publicación
 
-- Nombre `arg-kit`: verificar con `npm view arg-kit` antes de la primera publicación. El repositorio de GitHub se llama `ar-kit`.
+- Nombre `argentina-utils`: verificar con `npm view argentina-utils` antes de la primera publicación. npm rechazó los nombres anteriores por parecerse demasiado a paquetes existentes. El repositorio de GitHub se llama `ar-kit`.
 - `npm publish --provenance` desde GitHub Actions, con licencia MIT.
