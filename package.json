@@ -10,6 +10,8 @@
     "cbu",
     "cvu",
     "patente",
+    "vin",
+    "chasis",
     "validador"
   ],
   "license": "MIT",

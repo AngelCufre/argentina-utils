@@ -7,7 +7,7 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 - ESM y CommonJS, con tipos incluidos.
 - Node 18 o superior.
 
-La versión 0.2 incluye **CUIT/CUIL**, **DNI**, **CBU/CVU** y **patentes**.
+Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes** y **número de chasis (VIN)**.
 
 > [!IMPORTANT]
 > **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, según el dato, también el prefijo (CUIT/CUIL) y los dígitos verificadores (CUIT/CUIL y CBU/CVU). Un resultado válido **no prueba que la persona, la empresa, la cuenta o el vehículo existan**, ni que el dato le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
@@ -150,6 +150,37 @@ parsePatente("ab 123 cd");
 
 `plate` se devuelve en mayúsculas y sin separadores. Solo se reconocen estos cuatro formatos y las letras de la `A` a la `Z` (sin `Ñ` ni tildes).
 
+## Número de chasis (VIN)
+
+Por defecto **solo se valida el formato**: 17 letras o números, sin las letras `I`, `O` ni `Q`.
+
+```ts
+import { isValidVin, normalizeVin } from "argentina-utils";
+
+isValidVin("1M8GDM9AXKP042788"); // true
+isValidVin("1M8GDM9AXKPO42788"); // false: contiene la letra O
+normalizeVin("1m8gdm9axkp042788"); // "1M8GDM9AXKP042788"
+```
+
+### Dígito verificador (opcional)
+
+La posición 9 puede ser un dígito verificador (`0` a `9` o `X`). Es obligatorio en los vehículos de Norteamérica, pero **no es un estándar mundial y muchos vehículos que circulan en Argentina no lo cumplen**. Por eso no se revisa, salvo que lo pidas:
+
+```ts
+isValidVin("1M8GDM9A0KP042788"); // true: el formato es correcto
+isValidVin("1M8GDM9A0KP042788", { requireCheckDigit: true }); // false
+isValidVin("1M8GDM9AXKP042788", { requireCheckDigit: true }); // true
+```
+
+> [!WARNING]
+> No uses `requireCheckDigit` para rechazar vehículos en general: podrías descartar números de chasis reales. Usalo solo si sabés que el vehículo tiene que cumplir esa norma.
+
+Otras limitaciones:
+
+- Los números de chasis que no tienen 17 caracteres, comunes en vehículos antiguos, se consideran inválidos.
+- No se decodifican el fabricante, el país ni el año.
+- Un formato válido no prueba que el vehículo exista: por ejemplo, 17 ceros también pasan.
+
 ## Formatos de entrada
 
 Las entradas son strings, porque los números pierden los ceros a la izquierda.
@@ -165,8 +196,9 @@ Las entradas son strings, porque los números pierden los ceros a la izquierda.
 | CBU/CVU | Bloques de 8 y 14, con un guion o un espacio | `01700992-20000067797370` |
 | Patente | Letras y números juntos, en mayúsculas o minúsculas | `AB123CD`, `abc123` |
 | Patente | Con un espacio o un guion entre grupos de letras y números | `AB 123 CD`, `ABC-123` |
+| Chasis (VIN) | 17 caracteres juntos, en mayúsculas o minúsculas | `1M8GDM9AXKP042788` |
 
-- En las funciones de CUIT/CUIL, DNI, CBU/CVU y patentes se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
+- En las funciones de CUIT/CUIL, DNI, CBU/CVU, patentes y chasis se ignoran los espacios y saltos de línea (`\n`, `\r`) del principio y del final, algo común al copiar y pegar.
 - Se rechazan las letras, otros símbolos, los separadores fuera de lugar, la mezcla de guiones y espacios, los tabs y los saltos de línea en el medio.
 
 Si desde JavaScript llega un valor que no es un string, las funciones no lanzan un error: devuelven `false` o `null`.
@@ -204,6 +236,13 @@ Si desde JavaScript llega un valor que no es un string, las funciones no lanzan 
 | `isValidPatente(value)` | `boolean` | `false` |
 | `parsePatente(value)` | `ParsedPatente` | `null` |
 
+### Número de chasis (VIN)
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `isValidVin(value, options?)` | `boolean` | `false` |
+| `normalizeVin(value, options?)` | `string` en mayúsculas | `null` |
+
 ### Utilidades
 
 Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
@@ -217,7 +256,7 @@ Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
 
 ### Tipos
 
-También se exportan `ParsedCuit`, `CuitKind`, `Gender`, `ParsedCbu`, `ParsedPatente`, `PatenteFormat` y `VehicleType`.
+También se exportan `ParsedCuit`, `CuitKind`, `Gender`, `ParsedCbu`, `ParsedPatente`, `PatenteFormat`, `VehicleType` y `VinOptions`.
 
 ```ts
 type CuitKind = "persona" | "empresa";
@@ -244,6 +283,10 @@ interface ParsedPatente {
   plate: string;
   format: PatenteFormat;
   vehicle: VehicleType;
+}
+
+interface VinOptions {
+  requireCheckDigit?: boolean;
 }
 ```
 
