@@ -6,10 +6,11 @@ export const GEO_DATA_INFO = Object.freeze({
   "fuente": "Servicio Georef – argentina.gob.ar/georef",
   "url": "https://apis.datos.gob.ar/georef/api/v2.1/provincias?campos=id,nombre,nombre_completo,iso_id&max=100",
   "urlDepartamentos": "https://apis.datos.gob.ar/georef/api/v2.1/departamentos?campos=id,nombre,categoria,provincia.id&max=5000",
+  "urlLocalidades": "https://apis.datos.gob.ar/georef/api/v2.1/localidades-censales?campos=id,nombre,departamento.id&max=5000",
   "licencia": "CC BY 4.0",
   "fuenteRegiones": "INDEC, metodología del IPC Nacional, Tabla 1",
   "urlRegiones": "https://www.indec.gob.ar/ftp/cuadros/economia/metodologia_ipc_nacional_05_17.pdf",
-  "fechaGeneracion": "2026-11-28"
+  "fechaGeneracion": "2026-11-29"
 } as const);
 
 export const PROVINCIAS_DATA = [

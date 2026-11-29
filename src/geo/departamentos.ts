@@ -23,6 +23,13 @@ const departamentos: readonly Readonly<Departamento>[] = DEPARTAMENTOS_DATA.map(
     }),
 );
 
+const byId = new Map(departamentos.map((d) => [d.id, d]));
+
+/** Uso interno: no se exporta desde `argentina-utils/geo`. */
+export function getDepartamentoById(id: string): Readonly<Departamento> | null {
+  return byId.get(id) ?? null;
+}
+
 /**
  * Departamentos, partidos o comunas de una provincia, ordenados por código.
  * Devuelve `null` si la provincia no existe.

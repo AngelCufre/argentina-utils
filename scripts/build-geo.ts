@@ -1,5 +1,5 @@
 /**
- * Genera `src/data/provincias.ts` y `src/data/departamentos.ts` a partir de la API Georef.
+ * Genera los archivos de `src/data/` (provincias, departamentos y localidades) desde la API Georef.
  * Uso: `npm run build:geo` (requiere Node 22.18 o superior y acceso a la red).
  * Es una herramienta de desarrollo: la librería no hace pedidos de red.
  */
@@ -9,9 +9,13 @@ const GEOREF_URL =
   "https://apis.datos.gob.ar/georef/api/v2.1/provincias?campos=id,nombre,nombre_completo,iso_id&max=100";
 const DEPARTMENTS_URL =
   "https://apis.datos.gob.ar/georef/api/v2.1/departamentos?campos=id,nombre,categoria,provincia.id&max=5000";
+// Se usa el listado censal: el de `/localidades` no incluye localidades como Tolhuin.
+const LOCALITIES_URL =
+  "https://apis.datos.gob.ar/georef/api/v2.1/localidades-censales?campos=id,nombre,departamento.id&max=5000";
 const REGIONS_URL = "https://www.indec.gob.ar/ftp/cuadros/economia/metodologia_ipc_nacional_05_17.pdf";
 const OUTPUT = new URL("../src/data/provincias.ts", import.meta.url);
 const DEPARTMENTS_OUTPUT = new URL("../src/data/departamentos.ts", import.meta.url);
+const LOCALITIES_OUTPUT = new URL("../src/data/localidades.ts", import.meta.url);
 
 // Georef no informa regiones. Se transcriben de la Tabla 1 de la metodología del
 // IPC Nacional del INDEC (REGIONS_URL), usando códigos de provincia. En esa tabla,
@@ -38,6 +42,12 @@ interface GeorefDepartamento {
   nombre: string;
   categoria: string;
   provincia: { id: string };
+}
+
+interface GeorefLocalidad {
+  id: string;
+  nombre: string;
+  departamento: { id: string };
 }
 
 const TYPE_BY_CATEGORY: ReadonlyMap<string, string> = new Map([
@@ -115,10 +125,43 @@ check(
   "Hay provincias sin departamentos",
 );
 
+const localitiesResponse = await fetch(LOCALITIES_URL);
+check(localitiesResponse.ok, `Georef respondió HTTP ${localitiesResponse.status}`);
+const localities = (await localitiesResponse.json()) as {
+  localidades_censales: GeorefLocalidad[];
+  total: number;
+};
+check(localities.total > 0, "Georef no devolvió localidades");
+check(
+  localities.localidades_censales.length === localities.total,
+  `La respuesta está incompleta: ${localities.localidades_censales.length} de ${localities.total}`,
+);
+
+const departmentIds = new Set<string>(departmentRows.map(([id]) => id));
+// La fuente trae caracteres invisibles (como un guion opcional) que romperían las búsquedas.
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060\ufeff]/g;
+const localityRows = [...localities.localidades_censales]
+  .sort((a, b) => a.id.localeCompare(b.id))
+  .map(({ id, nombre: rawName, departamento }) => {
+    const nombre = rawName.replace(INVISIBLE, "").replace(/\s+/g, " ").trim();
+    check(!/[\p{Cc}\p{Cf}]/u.test(nombre), `Caracteres de control en ${id}`);
+    check(/^[0-9]{8}$/.test(id), `Código de localidad inesperado: ${id}`);
+    check(departmentIds.has(departamento.id), `Departamento desconocido en ${id}`);
+    // El archivo generado no guarda el departamento: se deduce del código.
+    check(id.startsWith(departamento.id), `El código ${id} no coincide con su departamento`);
+    check(Boolean(nombre), `Falta el nombre de ${id}`);
+    return [id, nombre] as const;
+  });
+check(
+  new Set(localityRows.map(([id]) => id)).size === localityRows.length,
+  "Hay códigos de localidad repetidos",
+);
+
 const info = {
   fuente: "Servicio Georef – argentina.gob.ar/georef",
   url: GEOREF_URL,
   urlDepartamentos: DEPARTMENTS_URL,
+  urlLocalidades: LOCALITIES_URL,
   licencia: "CC BY 4.0",
   fuenteRegiones: "INDEC, metodología del IPC Nacional, Tabla 1",
   urlRegiones: REGIONS_URL,
@@ -152,3 +195,16 @@ ${departmentRows.map((row) => `  ${JSON.stringify(row)},`).join("\n")}
 `,
 );
 console.log(`${departmentRows.length} departamentos escritos en ${DEPARTMENTS_OUTPUT.pathname}`);
+
+await writeFile(
+  LOCALITIES_OUTPUT,
+  `${HEADER} se seleccionan campos, se ordenan
+// por código y se quitan caracteres invisibles de los nombres. Cada fila es [id, nombre]; los primeros 5 dígitos del id
+// son el código del departamento.
+
+export const LOCALIDADES_DATA: ReadonlyArray<readonly [id: string, nombre: string]> = [
+${localityRows.map((row) => `  ${JSON.stringify(row)},`).join("\n")}
+];
+`,
+);
+console.log(`${localityRows.length} localidades escritas en ${LOCALITIES_OUTPUT.pathname}`);

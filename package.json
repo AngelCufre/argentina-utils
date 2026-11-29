@@ -1,6 +1,6 @@
 {
   "name": "argentina-utils",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Validadores y utilidades argentinas en TypeScript, sin dependencias",
   "keywords": [
     "argentina",
@@ -14,6 +14,7 @@
     "provincias",
     "departamentos",
     "partidos",
+    "localidades",
     "vin",
     "chasis",
     "validador"
@@ -49,12 +50,25 @@
         "types": "./dist/geo.d.cts",
         "default": "./dist/geo.cjs"
       }
+    },
+    "./geo/localidades": {
+      "import": {
+        "types": "./dist/geo/localidades.d.ts",
+        "default": "./dist/geo/localidades.js"
+      },
+      "require": {
+        "types": "./dist/geo/localidades.d.cts",
+        "default": "./dist/geo/localidades.cjs"
+      }
     }
   },
   "typesVersions": {
     "*": {
       "geo": [
         "./dist/geo.d.ts"
+      ],
+      "geo/localidades": [
+        "./dist/geo/localidades.d.ts"
       ]
     }
   },
@@ -70,7 +84,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsup",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "check:size": "node scripts/check-size.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build && npm run check:size"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
