@@ -1,4 +1,5 @@
 import { GEO_DATA_INFO, PROVINCIAS_DATA } from "./data/provincias";
+import { toSearchKey } from "./search";
 import { trimEdges } from "./utils";
 
 export { GEO_DATA_INFO };
@@ -26,16 +27,6 @@ const ALIASES: ReadonlyArray<readonly [indec: string, aliases: readonly string[]
   ["02", ["CABA", "Capital Federal", "Ciudad de Buenos Aires"]],
   ["94", ["Tierra del Fuego"]],
 ];
-
-/** Quita tildes, puntos y espacios repetidos, y pasa a minúsculas. */
-function toSearchKey(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ.]/g, "")
-    .replace(/ +/g, " ")
-    .trim()
-    .toLowerCase();
-}
 
 const byIndec = new Map(provincias.map((p) => [p.indec, p]));
 const byIso = new Map(provincias.map((p) => [p.iso, p]));
@@ -74,4 +65,13 @@ export function getProvincia(codeOrName: string): Readonly<Provincia> | null {
   if (trimmed === null) return null;
   const iso = /^[A-Z]$/i.test(trimmed) ? `AR-${trimmed}` : trimmed;
   return getProvinciaByIso(iso) ?? getProvinciaByIndec(trimmed) ?? findProvincia(trimmed);
+}
+
+/** Acepta un código, un nombre o un objeto `Provincia`. */
+export function resolveProvincia(
+  provincia: string | Readonly<Provincia>,
+): Readonly<Provincia> | null {
+  return typeof provincia === "string"
+    ? getProvincia(provincia)
+    : getProvinciaByIso(provincia?.iso);
 }

@@ -1,7 +1,9 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/index.ts"],
+  entry: { index: "src/index.ts", geo: "src/geo/index.ts" },
+  // El código compartido va en un archivo común, para no duplicar los datos.
+  splitting: true,
   format: ["esm", "cjs"],
   target: "node18",
   dts: true,

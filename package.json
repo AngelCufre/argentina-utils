@@ -1,6 +1,6 @@
 {
   "name": "argentina-utils",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Validadores y utilidades argentinas en TypeScript, sin dependencias",
   "keywords": [
     "argentina",
@@ -12,6 +12,8 @@
     "patente",
     "telefono",
     "provincias",
+    "departamentos",
+    "partidos",
     "vin",
     "chasis",
     "validador"
@@ -37,6 +39,23 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./geo": {
+      "import": {
+        "types": "./dist/geo.d.ts",
+        "default": "./dist/geo.js"
+      },
+      "require": {
+        "types": "./dist/geo.d.cts",
+        "default": "./dist/geo.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "geo": [
+        "./dist/geo.d.ts"
+      ]
     }
   },
   "files": [
