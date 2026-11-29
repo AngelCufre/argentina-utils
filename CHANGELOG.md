@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.3.1
+
+- Departamentos, partidos y comunas en el nuevo punto de entrada `argentina-utils/geo`: `getDepartamentos` y `findDepartamento`.
+- `GEO_DATA_INFO` suma `urlDepartamentos`.
+
 ## 0.3.0
 
 - Teléfonos: `parsePhone`, `isValidPhone` y `formatPhone`.

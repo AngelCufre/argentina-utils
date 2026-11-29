@@ -7,7 +7,7 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 - ESM y CommonJS, con tipos incluidos.
 - Node 18 o superior.
 
-Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes**, **número de chasis (VIN)**, **teléfonos**, **provincias** y **regiones**.
+Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes**, **número de chasis (VIN)**, **teléfonos**, **provincias**, **regiones** y **departamentos y partidos** (en `argentina-utils/geo`).
 
 > [!IMPORTANT]
 > **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, según el dato, también el prefijo (CUIT/CUIL) y los dígitos verificadores (CUIT/CUIL y CBU/CVU). Un resultado válido **no prueba que la persona, la empresa, la cuenta o el vehículo existan**, ni que el dato le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
@@ -259,7 +259,7 @@ Se usan las seis regiones estadísticas del INDEC, según la Tabla 1 de la [meto
 | `PATAGONIA` | Chubut, Neuquén, Río Negro, Santa Cruz, Tierra del Fuego |
 
 > [!NOTE]
-> Para el INDEC, la región Gran Buenos Aires incluye la Ciudad de Buenos Aires **y 24 partidos de la provincia de Buenos Aires**. Como esta versión trabaja por provincia, toda la provincia de Buenos Aires figura como `PAMPEANA`.
+> Para el INDEC, la región Gran Buenos Aires incluye la Ciudad de Buenos Aires **y 24 partidos de la provincia de Buenos Aires**. Como las regiones se asignan por provincia, toda la provincia de Buenos Aires figura como `PAMPEANA`: la librería no indica qué partidos integran el Gran Buenos Aires.
 
 ```ts
 import { getRegion, getProvinciasByRegion } from "argentina-utils";
@@ -269,9 +269,35 @@ getRegion("AR-B"); // "PAMPEANA"
 getProvinciasByRegion("CUYO")?.map((p) => p.nombre); // ["Mendoza", "San Juan", "San Luis"]
 ```
 
+## Departamentos y partidos
+
+Se importan desde `argentina-utils/geo`, un punto de entrada separado: si solo usás `argentina-utils`, estos datos no se cargan.
+
+En la provincia de Buenos Aires las divisiones se llaman **partidos**, en la Ciudad de Buenos Aires **comunas** y en el resto **departamentos**.
+
+```ts
+import { getDepartamentos, findDepartamento } from "argentina-utils/geo";
+
+getDepartamentos("Tierra del Fuego")?.map((d) => d.nombre);
+// ["Río Grande", "Tolhuin", "Ushuaia", "Islas del Atlántico Sur", "Antártida Argentina"]
+
+findDepartamento("la matanza");
+// [{ id: "06427", nombre: "La Matanza", tipo: "partido", provinciaIso: "AR-B" }]
+
+findDepartamento("25 de Mayo")?.length; // 5: hay nombres repetidos
+findDepartamento("General San Martín", "B"); // solo el de Buenos Aires
+findDepartamento("Narnia"); // []
+findDepartamento("Capital", "Narnia"); // null: la provincia no existe
+```
+
+- `id` es el código INDEC de 5 dígitos: 2 de la provincia y 3 del departamento.
+- La provincia se puede indicar con un código, un nombre, un alias o un objeto `Provincia`.
+- La búsqueda no distingue tildes ni mayúsculas, pero exige el nombre completo, sin el tipo: `"La Matanza"`, no `"Partido de La Matanza"` ni `"Matanza"`.
+- Los nombres son los que informa Georef. Los datos pueden cambiar: `GEO_DATA_INFO.fechaGeneracion` indica cuándo se generaron.
+
 ## Fuentes de los datos
 
-- Nombres y códigos: [Servicio Georef – argentina.gob.ar/georef](https://www.argentina.gob.ar/georef), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) ([condiciones de uso](https://www.argentina.gob.ar/georef/condiciones-de-uso-y-licencia)). **Los datos están modificados:** se seleccionan campos, se ordenan por código y se agrega la región. La licencia MIT cubre el código; estos datos conservan la suya.
+- Nombres y códigos de provincias y departamentos: [Servicio Georef – argentina.gob.ar/georef](https://www.argentina.gob.ar/georef), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) ([condiciones de uso](https://www.argentina.gob.ar/georef/condiciones-de-uso-y-licencia)). **Los datos están modificados:** se seleccionan campos, se ordenan por código y se agrega la región. La licencia MIT cubre el código; estos datos conservan la suya.
 - Regiones: INDEC, metodología del IPC Nacional.
 - Los alias los define esta librería.
 
@@ -361,6 +387,15 @@ Si desde JavaScript llega un valor que no es un string, las funciones no lanzan 
 
 También se exportan las constantes `provincias` y `GEO_DATA_INFO`.
 
+### Departamentos (`argentina-utils/geo`)
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `getDepartamentos(provincia)` | `Departamento[]` | `null` |
+| `findDepartamento(text, provincia?)` | `Departamento[]`, vacío si no hay coincidencias | `null` |
+
+Este punto de entrada también exporta `GEO_DATA_INFO`, y los tipos `Departamento` y `DepartamentoTipo`.
+
 ### Utilidades
 
 Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
@@ -434,7 +469,7 @@ npm test
 npm run build
 ```
 
-Para regenerar los datos de provincias (requiere Node 22.18 o superior y acceso a la red):
+Para regenerar los datos de provincias y departamentos (requiere Node 22.18 o superior y acceso a la red):
 
 ```bash
 npm run build:geo
