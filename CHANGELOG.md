@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.2
+
+- Localidades censales en el nuevo punto de entrada `argentina-utils/geo/localidades`: `findLocalidades` y `getLocalidad`, asíncronas y con carga diferida de los datos.
+- `GEO_DATA_INFO` suma `urlLocalidades`.
+- Presupuesto de tamaño, controlado con `npm run check:size`.
+
 ## 0.3.1
 
 - Departamentos, partidos y comunas en el nuevo punto de entrada `argentina-utils/geo`: `getDepartamentos` y `findDepartamento`.

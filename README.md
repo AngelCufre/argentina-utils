@@ -7,7 +7,7 @@ Validadores y utilidades argentinas para TypeScript y JavaScript.
 - ESM y CommonJS, con tipos incluidos.
 - Node 18 o superior.
 
-Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes**, **número de chasis (VIN)**, **teléfonos**, **provincias**, **regiones** y **departamentos y partidos** (en `argentina-utils/geo`).
+Incluye **CUIT/CUIL**, **DNI**, **CBU/CVU**, **patentes**, **número de chasis (VIN)**, **teléfonos**, **provincias**, **regiones** y **departamentos y partidos** (en `argentina-utils/geo`) y **localidades** (en `argentina-utils/geo/localidades`).
 
 > [!IMPORTANT]
 > **Validar no prueba que algo exista.** `argentina-utils` revisa el formato y, según el dato, también el prefijo (CUIT/CUIL) y los dígitos verificadores (CUIT/CUIL y CBU/CVU). Un resultado válido **no prueba que la persona, la empresa, la cuenta o el vehículo existan**, ni que el dato le pertenezca a alguien en particular. Para eso hay que consultar el padrón de ARCA (ex AFIP) u otra fuente con credenciales, y eso queda fuera del alcance de esta librería.
@@ -295,9 +295,43 @@ findDepartamento("Capital", "Narnia"); // null: la provincia no existe
 - La búsqueda no distingue tildes ni mayúsculas, pero exige el nombre completo, sin el tipo: `"La Matanza"`, no `"Partido de La Matanza"` ni `"Matanza"`.
 - Los nombres son los que informa Georef. Los datos pueden cambiar: `GEO_DATA_INFO.fechaGeneracion` indica cuándo se generaron.
 
+## Localidades
+
+Se importan desde `argentina-utils/geo/localidades`. Como es el conjunto de datos más grande, **se carga recién cuando se usa por primera vez**, con `import()`. Por eso las funciones son **asíncronas**.
+
+```ts
+import { findLocalidades, getLocalidad } from "argentina-utils/geo/localidades";
+
+await findLocalidades("tolhuin");
+// [{ id: "94011010", nombre: "Tolhuin", departamentoId: "94011", provinciaIso: "AR-V" }]
+
+(await findLocalidades("San Pedro"))?.length; // 13: hay nombres repetidos
+await findLocalidades("San Pedro", { provincia: "Buenos Aires" }); // solo la de Buenos Aires
+await findLocalidades("San Pedro", { departamento: "86049" }); // por código de departamento
+
+await getLocalidad("94011010"); // la localidad de Tolhuin
+await getLocalidad("00000000"); // null
+```
+
+- Son las **localidades censales** del INDEC que publica Georef.
+- **No incluyen barrios ni otras subdivisiones.** Por ejemplo, `"Palermo"` no aparece en la Ciudad de Buenos Aires, donde hay una entrada por comuna, como `"CABA - Comuna 1"`.
+- La búsqueda no distingue tildes ni mayúsculas, pero exige el nombre completo, tal como figura en la fuente.
+- El filtro `departamento` acepta un código de 5 dígitos o un objeto `Departamento`, no un nombre.
+- Antártida Argentina (`94028`) no tiene localidades en la fuente.
+- No hay coordenadas.
+
+### Tamaño
+
+El núcleo (`argentina-utils`) no carga departamentos ni localidades. `npm run check:size` controla estos máximos:
+
+| Qué | Máximo |
+|---|---|
+| Núcleo, sin comprimir (ESM y CommonJS) | 20 kB |
+| Paquete completo, comprimido | 150 kB |
+
 ## Fuentes de los datos
 
-- Nombres y códigos de provincias y departamentos: [Servicio Georef – argentina.gob.ar/georef](https://www.argentina.gob.ar/georef), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) ([condiciones de uso](https://www.argentina.gob.ar/georef/condiciones-de-uso-y-licencia)). **Los datos están modificados:** se seleccionan campos, se ordenan por código y se agrega la región. La licencia MIT cubre el código; estos datos conservan la suya.
+- Nombres y códigos de provincias, departamentos y localidades: [Servicio Georef – argentina.gob.ar/georef](https://www.argentina.gob.ar/georef), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es) ([condiciones de uso](https://www.argentina.gob.ar/georef/condiciones-de-uso-y-licencia)). **Los datos están modificados:** se seleccionan campos, se ordenan por código, se agrega la región y se quitan caracteres invisibles de los nombres de localidades. La licencia MIT cubre el código; estos datos conservan la suya.
 - Regiones: INDEC, metodología del IPC Nacional.
 - Los alias los define esta librería.
 
@@ -396,6 +430,15 @@ También se exportan las constantes `provincias` y `GEO_DATA_INFO`.
 
 Este punto de entrada también exporta `GEO_DATA_INFO`, y los tipos `Departamento` y `DepartamentoTipo`.
 
+### Localidades (`argentina-utils/geo/localidades`)
+
+| Función | Devuelve | Si la entrada no es válida |
+|---|---|---|
+| `findLocalidades(text, filters?)` | `Promise<Localidad[] \| null>`, vacío si no hay coincidencias | `null` |
+| `getLocalidad(id)` | `Promise<Localidad \| null>` | `null` (también si no existe) |
+
+Este punto de entrada también exporta `GEO_DATA_INFO`, y los tipos `Localidad` y `LocalidadFilters`.
+
 ### Utilidades
 
 Son funciones de bajo nivel: no validan ninguno de los datos anteriores.
@@ -467,9 +510,10 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npm run check:size
 ```
 
-Para regenerar los datos de provincias y departamentos (requiere Node 22.18 o superior y acceso a la red):
+Para regenerar los datos geográficos (requiere Node 22.18 o superior y acceso a la red):
 
 ```bash
 npm run build:geo
